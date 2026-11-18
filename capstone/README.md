@@ -9,3 +9,12 @@
     * light from star
     * sphere mesh (non-trivial)
     * space cubemap? (stretch)
+
+3) desert pyramid scene
+    * light from moving sun
+        * directional light that mimics sun location 
+    * pyramid sitting on ground mesh
+    * stone and/ or desert textures
+    * colors change for day/night
+    * camera rotates around scene
+    * stretch: actual sun travelling across sky
