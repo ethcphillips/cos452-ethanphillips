@@ -20,4 +20,8 @@
 
 [Week 10](https://ethcphillips.github.io/cos452-ethanphillips/week10/)
 
+[Week 11](https://ethcphillips.github.io/cos452-ethanphillips/week11/)
+
+[Week 13](https://ethcphillips.github.io/cos452-ethanphillips/week13/)
+
 [Capstone](https://ethcphillips.github.io/cos452-ethanphillips/capstone/)
