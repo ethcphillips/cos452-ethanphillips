@@ -24,4 +24,6 @@
 
 [Week 13](https://ethcphillips.github.io/cos452-ethanphillips/week13/)
 
+[Capstone README](https://ethcphillips.github.io/cos452-ethanphillips/capstone/README.md)
+
 [Capstone](https://ethcphillips.github.io/cos452-ethanphillips/capstone/)
