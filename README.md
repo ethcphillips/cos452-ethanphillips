@@ -38,6 +38,6 @@ Animation and Interaction
 [Week 14](https://ethcphillips.github.io/cos452-ethanphillips/week14/)
 Blending and Transparency
 
-[Capstone README](https://ethcphillips.github.io/cos452-ethanphillips/capstone/README.md)
+[Capstone README](https://ethcphillips.github.io/cos452-ethanphillips/capstone)
 
 [Capstone](https://ethcphillips.github.io/cos452-ethanphillips/capstone/capstone_rought1.html)
