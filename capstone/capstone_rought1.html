@@ -19,20 +19,37 @@
 
     const vertexSource = `#version 300 es
       in vec3 a_position;
+      in vec3 a_normal;
       in vec3 a_color;
       uniform mat4 u_mvp;
+      uniform mat4 u_model;
+      out vec3 v_normal;
       out vec3 v_color;
       void main() {
         gl_Position = u_mvp * vec4(a_position, 1.0);
+        // When the line is replaced, the lighting doesn't change as the cube is rotated. Instead, each
+        // face has an unchanging brightness. This happens because the normals stay in their original direction instead 
+        // of rotating with the cube. 
+        v_normal = mat3(u_model) * a_normal;
+        // v_normal = a_normal;
         v_color = a_color;
       }`;
 
     const fragmentSource = `#version 300 es
       precision mediump float;
+      in vec3 v_normal;
       in vec3 v_color;
+      uniform vec3 u_lightDir;   // direction TO the light
+      uniform float u_ambient;   // 0..1 base light
       out vec4 outColor;
-      void main() { outColor = vec4(v_color, 1.0); }`;
-
+      void main() {
+        vec3 N = normalize(v_normal);
+        vec3 L = normalize(u_lightDir);
+        float diff = max(dot(N, L), 0.0);
+        float light = u_ambient + (1.0 - u_ambient) * diff;
+        outColor = vec4(v_color * light, 1.0);
+      }`;
+    
     function createShader(gl, type, source) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
@@ -69,33 +86,66 @@
 
     function makePyramid() {
       const p = [
-        [-0.5, -0.5, -0.5], // 0
-        [0.5, -0.5, -0.5],  // 1
-        [0.5, 0.5, -0.5],   // 2
-        [-0.5, 0.5, -0.5],  // 3
-        [0.0, 0.0, 0.5],    // 4
+        [-0.5, 0.0, -0.5], // 0
+        [0.5, 0.0, -0.5],  // 1
+        [0.5, 0.0, 0.5],   // 2
+        [-0.5, 0.0, 0.5],  // 3
+        [0.0, 1.0, 0.0],   // 4 (tip)
       ];
+      
       const faces = [
         // base
         { idx: [0, 1, 2, 3], color: [0.68, 0.82, 1.00] },
 
         // faces
-        { idx: [0, 1, 4], color: [1.00, 0.65, 0.72] },
-        { idx: [1, 2, 4], color: [0.72, 0.95, 0.80] },
-        { idx: [2, 3, 4], color: [1.00, 0.88, 0.62] },
-        { idx: [3, 0, 4], color: [0.82, 0.70, 1.00] },
+        { idx: [0, 4, 1], color: [1.00, 0.65, 0.72] },
+        { idx: [1, 4, 2], color: [0.72, 0.95, 0.80] },
+        { idx: [2, 4, 3], color: [1.00, 0.88, 0.62] },
+        { idx: [3, 4, 0], color: [0.82, 0.70, 1.00] },
       ];
+
       const out = [];
       for (const f of faces) {
+        const normal = calculateNormal(p,f);
         const [a, b, c, d] = f.idx;
         if (f.idx.length == 4) {
-          for (const i of [a, b, c, a, c, d]) out.push(...p[i], ...f.color);
+          for (const i of [a, b, c, a, c, d]) out.push(...p[i], ...normal, ...f.color);
         }
         else {
-          for (const i of [a, b, c]) out.push(...p[i], ...f.color);
+          for (const i of [a, b, c]) out.push(...p[i], ...normal, ...f.color);
         }
       }
       return new Float32Array(out);
+    }
+
+    // source: https://wikis.khronos.org/opengl/Calculating_a_Surface_Normal
+    function calculateNormal(p, face) {
+
+      // face vertices
+      const [a, b, c] = face.idx;
+
+      // get U
+      const U = [
+        p[b][0] - p[a][0],
+        p[b][1] - p[a][1],
+        p[b][2] - p[a][2]
+      ];
+
+      // get V
+      const V = [
+        p[c][0] - p[a][0],
+        p[c][1] - p[a][1],
+        p[c][2] - p[a][2]
+      ];
+
+      const normal = [
+        U[1] * V[2] - U[2] * V[1], 
+        U[2] * V[0] - U[0] * V[2], 
+        U[0] * V[1] - U[1] * V[0], 
+      ];
+
+      return normal;
+
     }
 
     const program = createProgram(gl, vertexSource, fragmentSource);
@@ -104,14 +154,23 @@
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const F = Float32Array.BYTES_PER_ELEMENT, stride = 6 * F;
+    const F = Float32Array.BYTES_PER_ELEMENT, stride = 9 * F;
+
     const aPosition = gl.getAttribLocation(program, "a_position");
     gl.enableVertexAttribArray(aPosition);
     gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
+
+    const aNormal = gl.getAttribLocation(program, "a_normal");
+    gl.enableVertexAttribArray(aNormal);
+    gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * F);
+
     const aColor = gl.getAttribLocation(program, "a_color");
     gl.enableVertexAttribArray(aColor);
-    gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 3 * F);
+    gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
     const uMVP = gl.getUniformLocation(program, "u_mvp");
+    const uModel = gl.getUniformLocation(program, "u_model");
+    const uLight = gl.getUniformLocation(program, "u_lightDir");
+    const uAmbient = gl.getUniformLocation(program, "u_ambient");
 
     gl.enable(gl.DEPTH_TEST);
 
@@ -123,15 +182,19 @@
       gl.viewport(0, 0, canvas.width, canvas.height);
 
       const a = t * 0.0008;
+      // const a = 0;
+      const model = multiply(rotationY(a), rotationX(a * 0.5));
       const aspect = canvas.width / canvas.height;
-
-      const P = perspective(100 * Math.PI / 180, aspect, 0.1, 100);
+      const P = perspective(50 * Math.PI / 180, aspect, 0.1, 100);
       const V = translation(0, 0, -3);
-      const M = multiply(rotationY(a), rotationX(a * 0.6));
-      const mvp = multiply(multiply(P, V), M);
+      const mvp = multiply(multiply(P, V), model);
 
       gl.useProgram(program);
       gl.uniformMatrix4fv(uMVP, false, mvp);
+      gl.uniformMatrix4fv(uModel, false, model);
+
+      gl.uniform3f(uLight, 1.0, 0.0, 0.0);   // direction TO the light
+      gl.uniform1f(uAmbient, 0.20);
 
       gl.clearColor(0.10, 0.12, 0.16, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); // (b): keep both bits
