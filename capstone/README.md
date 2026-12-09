@@ -1,10 +1,14 @@
-# Capstone Proposal Rough
+# Capstone Proposal 
 
-### Desert pyramid scene
-    * light from moving sun/moon
-        * directional light that mimics sun/moon location 
-    * pyramid(s) sitting on ground mesh
-    * stone and/ or desert textures
-    * colors change for day/night
-    * camera rotates around scene
-    * stretch: actual sun travelling across sky, stars at night
+### Rotating Crystal
+* Previous project was *far* too ambitious
+* New proposal:
+    * Rotating crystal using old pyramid geometry
+    * User interaction
+    * Move, speed up, slow down, pause, toggle lighting
+    * Stretch
+        * Specular light
+        * Smaller crystal inside w/ transparency toggle 
+
+#### Technical Highlights
+* Normals for pyramids (non-flat)
