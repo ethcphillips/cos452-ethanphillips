@@ -8,7 +8,7 @@
     * Move, speed up, slow down, pause, toggle lighting
     * Stretch
         * Specular light
-        * Smaller crystal inside w/ transparency toggle 
 
 #### Technical Highlights
 * Normals for pyramids (non-flat)
+* Back-to-front face drawing for transparency

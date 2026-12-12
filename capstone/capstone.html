@@ -9,6 +9,7 @@
   </style>
 </head>
 <body>
+  <label><input type="checkbox" id="auto" checked> Auto-spin</label>
   <canvas id="gl-canvas"></canvas>
   <script>
     const canvas = document.getElementById("gl-canvas");
@@ -23,33 +24,44 @@
       in vec3 a_color;
       uniform mat4 u_mvp;
       uniform mat4 u_model;
+      out vec3 v_worldPos;
       out vec3 v_normal;
       out vec3 v_color;
       void main() {
+        vec4 world = u_model * vec4(a_position, 1.0);
+        v_worldPos = world.xyz;
         gl_Position = u_mvp * vec4(a_position, 1.0);
-        // When the line is replaced, the lighting doesn't change as the cube is rotated. Instead, each
-        // face has an unchanging brightness. This happens because the normals stay in their original direction instead 
-        // of rotating with the cube. 
         v_normal = mat3(u_model) * a_normal;
-        // v_normal = a_normal;
         v_color = a_color;
       }`;
 
     const fragmentSource = `#version 300 es
       precision mediump float;
+      in vec3 v_worldPos;
       in vec3 v_normal;
       in vec3 v_color;
-      uniform vec3 u_lightDir;   // direction TO the light
-      uniform float u_ambient;   // 0..1 base light
+      uniform vec3 u_lightPos;
+      uniform vec3 u_viewPos;
+      uniform float u_shininess;
+      uniform float u_ambient;
+      uniform float u_alpha;
+
       out vec4 outColor;
       void main() {
         vec3 N = normalize(v_normal);
-        vec3 L = normalize(u_lightDir);
+        vec3 L = normalize(u_lightPos - v_worldPos);
+        vec3 V = normalize(u_viewPos  - v_worldPos);
+        vec3 H = normalize(L + V);
         float diff = max(dot(N, L), 0.0);
-        float light = u_ambient + (1.0 - u_ambient) * diff;
-        outColor = vec4(v_color * light, 1.0);
+        float spec = (diff > 0.0) ? pow(max(dot(N, H), 0.0), u_shininess) : 0.0;
+        float dist = length(u_lightPos - v_worldPos);
+        float atten = 1.0 / (1.0 + 0.09 * dist + 0.032 * dist * dist);
+        vec3 color = v_color * u_ambient
+                   + v_color * diff * atten
+                   + vec3(1.0) * spec * atten;
+        outColor = vec4(color, u_alpha);
       }`;
-    
+
     function createShader(gl, type, source) {
       const shader = gl.createShader(type);
       gl.shaderSource(shader, source);
@@ -84,31 +96,51 @@
       return out;
     }
 
-    function makeCrystal() {
+    function makeCrystal(R,G,B) {
+      R = R / 255;
+      G = G / 255;
+      B = B / 255;
+
       const p = [
-        [-0.5, 0.0, -0.5], // 0
-        [0.5, 0.0, -0.5],  // 1
-        [0.5, 0.0, 0.5],   // 2
-        [-0.5, 0.0, 0.5],  // 3
-        [0.0, 1.0, 0.0],   // 4 (top tip)
-        [0.0, -1.0, 0.0],  // 5 (top tip)
+        [-0.5, 0.0, -0.5],  // 0
+        [0.5,  0.0, -0.5],  // 1
+        [0.5,  0.0,  0.5],  // 2
+        [-0.5, 0.0,  0.5],  // 3
+        [0.0,  1.0,  0.0],  // 4 (top tip)
+        [0.0, -1.0,  0.0],  // 5 (bottom tip)
       ];
       
       const faces = [
 
         // top faces
-        { idx: [0, 4, 1], color: [1.00, 0.65, 0.72] },
-        { idx: [1, 4, 2], color: [0.72, 0.95, 0.80] },
-        { idx: [2, 4, 3], color: [1.00, 0.88, 0.62] },
-        { idx: [3, 4, 0], color: [0.82, 0.70, 1.00] },
+        { idx: [0, 4, 1], color: [R, G, B] },
+        { idx: [1, 4, 2], color: [R, G, B] },
+        { idx: [2, 4, 3], color: [R, G, B] },
+        { idx: [3, 4, 0], color: [R, G, B] },
 
         // bottom faces
-        { idx: [1, 5, 0], color: [0.65, 0.85, 1.00] },
-        { idx: [2, 5, 1], color: [0.80, 0.70, 1.00] },
-        { idx: [3, 5, 2], color: [0.60, 0.95, 0.90] },
-        { idx: [0, 5, 3], color: [0.90, 0.75, 1.00] },
+        { idx: [1, 5, 0], color: [R, G, B] },
+        { idx: [2, 5, 1], color: [R, G, B] },
+        { idx: [3, 5, 2], color: [R, G, B] },
+        { idx: [0, 5, 3], color: [R, G, B] },
 
       ];
+
+      // const faces = [
+
+      //   // top faces
+      //   { idx: [0, 1, 4], color: [R, G, B] },
+      //   { idx: [1, 2, 4], color: [R, G, B] },
+      //   { idx: [2, 3, 4], color: [R, G, B] },
+      //   { idx: [3, 0, 4], color: [R, G, B] },
+
+      //   // bottom faces
+      //   { idx: [1, 0, 5], color: [R, G, B] },
+      //   { idx: [2, 1, 5], color: [R, G, B] },
+      //   { idx: [3, 2, 4], color: [R, G, B] },
+      //   { idx: [0, 3, 5], color: [R, G, B] },
+
+      // ];
 
       const out = [];
       for (const f of faces) {
@@ -156,7 +188,8 @@
 
     const program = createProgram(gl, vertexSource, fragmentSource);
 
-    const data = makeCrystal();
+    const data = makeCrystal(70, 220, 255);
+    // const data = makeCrystal(160, 220, 240);
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
@@ -173,13 +206,45 @@
     const aColor = gl.getAttribLocation(program, "a_color");
     gl.enableVertexAttribArray(aColor);
     gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
+
     const uMVP = gl.getUniformLocation(program, "u_mvp");
     const uModel = gl.getUniformLocation(program, "u_model");
-    const uLight = gl.getUniformLocation(program, "u_lightDir");
+    const uLightPos = gl.getUniformLocation(program, "u_lightPos");
+    const uViewPos = gl.getUniformLocation(program, "u_viewPos");
+    const uShininess = gl.getUniformLocation(program, "u_shininess");
+    const uAlpha = gl.getUniformLocation(program, "u_alpha");
     const uAmbient = gl.getUniformLocation(program, "u_ambient");
 
     gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.CULL_FACE);
+    // gl.frontFace(gl.CW);
 
+    const viewDist = 3;
+
+    let angleX = 0.4, angleY = 0.6;
+    let dragging = false, lastX = 0, lastY = 0;
+
+    canvas.addEventListener("pointerdown", (e) => {
+        dragging = true; lastX = e.clientX; lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          angleY += (e.clientX - lastX) * 0.01;
+          angleX += (e.clientY - lastY) * 0.01;
+          lastX = e.clientX; lastY = e.clientY;
+        });
+    
+    canvas.addEventListener("pointerup", () => { 
+        dragging = false; 
+    });
+    
+    const autoBox = document.getElementById("auto");
+
+    let last = 0;
     function frame(t) {
       const dpr = window.devicePixelRatio || 1;
       const w = Math.round(canvas.clientWidth * dpr);
@@ -187,24 +252,44 @@
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, canvas.width, canvas.height);
 
-      const a = t * 0.0008;
-      // const a = 0;
-      const model = multiply(rotationY(a), rotationX(a * 0.5));
+      const dt = last ? (t-last) / 1000 : 0;
+      last = t;
+
+      if (autoBox.checked) {
+        angleX += 0.5 * dt;
+        angleY += 0.5 * dt;
+      } 
+
+      // const model = multiply(rotationY(angle), rotationX(angle * 0.5));
+      const model = multiply(rotationY(angleY), rotationX(angleX));
+      // const model = rotationY(angle);
       const aspect = canvas.width / canvas.height;
       const P = perspective(50 * Math.PI / 180, aspect, 0.1, 100);
-      const V = translation(0, 0, -3);
-      const mvp = multiply(multiply(P, V), model);
+      const Vm = translation(0, 0, -viewDist);
+      const mvp = multiply(multiply(P, Vm), model);
 
       gl.useProgram(program);
       gl.uniformMatrix4fv(uMVP, false, mvp);
       gl.uniformMatrix4fv(uModel, false, model);
 
-      gl.uniform3f(uLight, 1.0, 0.0, 0.0);   // direction TO the light
-      gl.uniform1f(uAmbient, 0.20);
+      gl.uniform3f(uLightPos, 1.5, 1.5, 3.0);
+      gl.uniform3f(uViewPos, 0, 0, viewDist);
+      gl.uniform1f(uShininess, 120.0);
+      gl.uniform1f(uAlpha, .40);
+      // gl.uniform1f(uAlpha, 1.00);
+      gl.uniform1f(uAmbient, .30);
 
       gl.clearColor(0.10, 0.12, 0.16, 1.0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); // (b): keep both bits
+      // gl.clearColor(1.0, 1.0, 1.0, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      
+      gl.depthMask(false);
+      gl.cullFace(gl.FRONT);
       gl.drawArrays(gl.TRIANGLES, 0, data.length / 9);
+
+      gl.cullFace(gl.BACK);
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / 9);
+      gl.depthMask(true);
 
       requestAnimationFrame(frame);
     }

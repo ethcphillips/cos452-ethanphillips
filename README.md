@@ -40,4 +40,4 @@ Blending and Transparency
 
 [Capstone README](https://ethcphillips.github.io/cos452-ethanphillips/capstone)
 
-[Capstone](https://ethcphillips.github.io/cos452-ethanphillips/capstone/capstone_rought1.html)
+[Capstone](https://ethcphillips.github.io/cos452-ethanphillips/capstone/capstone.html)
