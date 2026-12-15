@@ -2,14 +2,32 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Capstone Testing Ground</title>
+  <title>Capstone</title>
   <style>
     html, body { height: 100%; margin: 0; }
     canvas { width: 100%; height: 100%; display: block; }
   </style>
 </head>
 <body>
-  <label><input type="checkbox" id="auto" checked> Auto-spin</label>
+  <label> Auto-spin
+    <input type="checkbox" id="auto" checked> </label>
+  <div>
+    <label> Red 
+      <input type="range" id = "red" min="0.0" max="1.0" step="0.01" value ="0.27">
+    </label>
+    <label> Green 
+      <input type="range" id = "green" min="0.0" max="1.0" step="0.01" value ="0.86">
+    </label>
+    <label> Blue 
+      <input type="range" id = "blue" min="0.0" max="1.0" step="0.01" value ="1.0">
+    </label>
+    <label> Opacity 
+      <input type="range" id = "alpha" min="0.0" max="1.0" step="0.01" value ="0.4">
+    </label>
+    <label> Ambient light 
+      <input type="range" id = "ambient" min="0.0" max="1.0" step="0.01" value ="0.3">
+    </label>
+  </div>
   <canvas id="gl-canvas"></canvas>
   <script>
     const canvas = document.getElementById("gl-canvas");
@@ -21,30 +39,27 @@
     const vertexSource = `#version 300 es
       in vec3 a_position;
       in vec3 a_normal;
-      in vec3 a_color;
       uniform mat4 u_mvp;
       uniform mat4 u_model;
       out vec3 v_worldPos;
       out vec3 v_normal;
-      out vec3 v_color;
       void main() {
         vec4 world = u_model * vec4(a_position, 1.0);
         v_worldPos = world.xyz;
         gl_Position = u_mvp * vec4(a_position, 1.0);
         v_normal = mat3(u_model) * a_normal;
-        v_color = a_color;
       }`;
 
     const fragmentSource = `#version 300 es
       precision mediump float;
       in vec3 v_worldPos;
       in vec3 v_normal;
-      in vec3 v_color;
       uniform vec3 u_lightPos;
       uniform vec3 u_viewPos;
       uniform float u_shininess;
       uniform float u_ambient;
       uniform float u_alpha;
+      uniform vec3 u_color; 
 
       out vec4 outColor;
       void main() {
@@ -56,8 +71,8 @@
         float spec = (diff > 0.0) ? pow(max(dot(N, H), 0.0), u_shininess) : 0.0;
         float dist = length(u_lightPos - v_worldPos);
         float atten = 1.0 / (1.0 + 0.09 * dist + 0.032 * dist * dist);
-        vec3 color = v_color * u_ambient
-                   + v_color * diff * atten
+        vec3 color = u_color * u_ambient
+                   + u_color * diff * atten
                    + vec3(1.0) * spec * atten;
         outColor = vec4(color, u_alpha);
       }`;
@@ -96,10 +111,7 @@
       return out;
     }
 
-    function makeCrystal(R,G,B) {
-      R = R / 255;
-      G = G / 255;
-      B = B / 255;
+    function makeCrystal() {
 
       const p = [
         [-0.5, 0.0, -0.5],  // 0
@@ -113,44 +125,28 @@
       const faces = [
 
         // top faces
-        { idx: [0, 4, 1], color: [R, G, B] },
-        { idx: [1, 4, 2], color: [R, G, B] },
-        { idx: [2, 4, 3], color: [R, G, B] },
-        { idx: [3, 4, 0], color: [R, G, B] },
+        { idx: [0, 4, 1] },
+        { idx: [1, 4, 2] },
+        { idx: [2, 4, 3] },
+        { idx: [3, 4, 0] },
 
         // bottom faces
-        { idx: [1, 5, 0], color: [R, G, B] },
-        { idx: [2, 5, 1], color: [R, G, B] },
-        { idx: [3, 5, 2], color: [R, G, B] },
-        { idx: [0, 5, 3], color: [R, G, B] },
+        { idx: [1, 5, 0] },
+        { idx: [2, 5, 1] },
+        { idx: [3, 5, 2] },
+        { idx: [0, 5, 3] },
 
       ];
-
-      // const faces = [
-
-      //   // top faces
-      //   { idx: [0, 1, 4], color: [R, G, B] },
-      //   { idx: [1, 2, 4], color: [R, G, B] },
-      //   { idx: [2, 3, 4], color: [R, G, B] },
-      //   { idx: [3, 0, 4], color: [R, G, B] },
-
-      //   // bottom faces
-      //   { idx: [1, 0, 5], color: [R, G, B] },
-      //   { idx: [2, 1, 5], color: [R, G, B] },
-      //   { idx: [3, 2, 4], color: [R, G, B] },
-      //   { idx: [0, 3, 5], color: [R, G, B] },
-
-      // ];
 
       const out = [];
       for (const f of faces) {
         const normal = calculateNormal(p,f);
         const [a, b, c, d] = f.idx;
         if (f.idx.length == 4) {
-          for (const i of [a, b, c, a, c, d]) out.push(...p[i], ...normal, ...f.color);
+          for (const i of [a, b, c, a, c, d]) out.push(...p[i], ...normal);
         }
         else {
-          for (const i of [a, b, c]) out.push(...p[i], ...normal, ...f.color);
+          for (const i of [a, b, c]) out.push(...p[i], ...normal);
         }
       }
       return new Float32Array(out);
@@ -188,12 +184,11 @@
 
     const program = createProgram(gl, vertexSource, fragmentSource);
 
-    const data = makeCrystal(70, 220, 255);
-    // const data = makeCrystal(160, 220, 240);
+    const data = makeCrystal();
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const F = Float32Array.BYTES_PER_ELEMENT, stride = 9 * F;
+    const F = Float32Array.BYTES_PER_ELEMENT, stride = 6 * F;
 
     const aPosition = gl.getAttribLocation(program, "a_position");
     gl.enableVertexAttribArray(aPosition);
@@ -203,10 +198,6 @@
     gl.enableVertexAttribArray(aNormal);
     gl.vertexAttribPointer(aNormal, 3, gl.FLOAT, false, stride, 3 * F);
 
-    const aColor = gl.getAttribLocation(program, "a_color");
-    gl.enableVertexAttribArray(aColor);
-    gl.vertexAttribPointer(aColor, 3, gl.FLOAT, false, stride, 6 * F);
-
     const uMVP = gl.getUniformLocation(program, "u_mvp");
     const uModel = gl.getUniformLocation(program, "u_model");
     const uLightPos = gl.getUniformLocation(program, "u_lightPos");
@@ -214,15 +205,22 @@
     const uShininess = gl.getUniformLocation(program, "u_shininess");
     const uAlpha = gl.getUniformLocation(program, "u_alpha");
     const uAmbient = gl.getUniformLocation(program, "u_ambient");
+    const uColor = gl.getUniformLocation(program, "u_color");
+
+    const viewDist = 3;
+    const autoBox = document.getElementById("auto");
+    const redSlider = document.getElementById("red");
+    const greenSlider = document.getElementById("green");
+    const blueSlider = document.getElementById("blue");
+    const alphaSlider = document.getElementById("alpha");
+    const ambientSlider = document.getElementById("ambient");
 
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.CULL_FACE);
-    // gl.frontFace(gl.CW);
 
-    const viewDist = 3;
-
+    
     let angleX = 0.4, angleY = 0.6;
     let dragging = false, lastX = 0, lastY = 0;
 
@@ -242,8 +240,6 @@
         dragging = false; 
     });
     
-    const autoBox = document.getElementById("auto");
-
     let last = 0;
     function frame(t) {
       const dpr = window.devicePixelRatio || 1;
@@ -260,9 +256,7 @@
         angleY += 0.5 * dt;
       } 
 
-      // const model = multiply(rotationY(angle), rotationX(angle * 0.5));
       const model = multiply(rotationY(angleY), rotationX(angleX));
-      // const model = rotationY(angle);
       const aspect = canvas.width / canvas.height;
       const P = perspective(50 * Math.PI / 180, aspect, 0.1, 100);
       const Vm = translation(0, 0, -viewDist);
@@ -275,20 +269,20 @@
       gl.uniform3f(uLightPos, 1.5, 1.5, 3.0);
       gl.uniform3f(uViewPos, 0, 0, viewDist);
       gl.uniform1f(uShininess, 120.0);
-      gl.uniform1f(uAlpha, .40);
-      // gl.uniform1f(uAlpha, 1.00);
-      gl.uniform1f(uAmbient, .30);
+      gl.uniform1f(uAlpha, alphaSlider.value);
+      gl.uniform1f(uAmbient, ambientSlider.value);
+      gl.uniform3f(uColor, redSlider.value, greenSlider.value, blueSlider.value);
 
       gl.clearColor(0.10, 0.12, 0.16, 1.0);
-      // gl.clearColor(1.0, 1.0, 1.0, 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      
+     
+      // draw back faces first for transparency
       gl.depthMask(false);
       gl.cullFace(gl.FRONT);
-      gl.drawArrays(gl.TRIANGLES, 0, data.length / 9);
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
 
       gl.cullFace(gl.BACK);
-      gl.drawArrays(gl.TRIANGLES, 0, data.length / 9);
+      gl.drawArrays(gl.TRIANGLES, 0, data.length / 6);
       gl.depthMask(true);
 
       requestAnimationFrame(frame);
