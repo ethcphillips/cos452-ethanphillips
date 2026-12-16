@@ -6,27 +6,28 @@
   <style>
     html, body { height: 100%; margin: 0; }
     canvas { width: 100%; height: 100%; display: block; }
+    .box {
+     display: flex;
+     flex-direction: column;
+     background-color: rgb(26, 31, 41);
+    }
+    .box label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: white;
+    }
   </style>
 </head>
 <body>
-  <label> Auto-spin
-    <input type="checkbox" id="auto" checked> </label>
-  <div>
-    <label> Red 
-      <input type="range" id = "red" min="0.0" max="1.0" step="0.01" value ="0.27">
-    </label>
-    <label> Green 
-      <input type="range" id = "green" min="0.0" max="1.0" step="0.01" value ="0.86">
-    </label>
-    <label> Blue 
-      <input type="range" id = "blue" min="0.0" max="1.0" step="0.01" value ="1.0">
-    </label>
-    <label> Opacity 
-      <input type="range" id = "alpha" min="0.0" max="1.0" step="0.01" value ="0.4">
-    </label>
-    <label> Ambient light 
-      <input type="range" id = "ambient" min="0.0" max="1.0" step="0.01" value ="0.3">
-    </label>
+  <div class="box">
+    <label> Auto-spin <input type="checkbox" id="auto" checked></label>
+    <label> Red <input type="range" id = "red" min="0.0" max="1.0" step="0.01" value ="0.27"></label>
+    <label> Green <input type="range" id = "green" min="0.0" max="1.0" step="0.01" value ="0.86"></label>
+    <label> Blue <input type="range" id = "blue" min="0.0" max="1.0" step="0.01" value ="1.0"></label>
+    <label> Opacity <input type="range" id = "alpha" min="0.1" max="1.0" step="0.01" value ="0.4"></label>
+    <label> Shininess <input type="range" id = "shininess" min="20.0" max="130.0" step="1.0" value ="120.0"></label>
+    <label> Ambient light <input type="range" id = "ambient" min="0.0" max="1.0" step="0.01" value ="0.3"></label>
   </div>
   <canvas id="gl-canvas"></canvas>
   <script>
@@ -213,14 +214,23 @@
     const greenSlider = document.getElementById("green");
     const blueSlider = document.getElementById("blue");
     const alphaSlider = document.getElementById("alpha");
+    const shinySlider = document.getElementById("shininess");
     const ambientSlider = document.getElementById("ambient");
+
+    // default values for sliders
+    autoBox.checked = true;
+    redSlider.value = 0.27;
+    greenSlider.value = 0.86; 
+    blueSlider.value = 1.0; 
+    alphaSlider.value = 0.4; 
+    shinySlider.value = 120.0; 
+    ambientSlider.value = 0.3; 
 
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.enable(gl.CULL_FACE);
 
-    
     let angleX = 0.4, angleY = 0.6;
     let dragging = false, lastX = 0, lastY = 0;
 
@@ -268,7 +278,7 @@
 
       gl.uniform3f(uLightPos, 1.5, 1.5, 3.0);
       gl.uniform3f(uViewPos, 0, 0, viewDist);
-      gl.uniform1f(uShininess, 120.0);
+      gl.uniform1f(uShininess, shinySlider.value);
       gl.uniform1f(uAlpha, alphaSlider.value);
       gl.uniform1f(uAmbient, ambientSlider.value);
       gl.uniform3f(uColor, redSlider.value, greenSlider.value, blueSlider.value);
