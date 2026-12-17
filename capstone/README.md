@@ -2,7 +2,7 @@
 
 [Capstone](https://ethcphillips.github.io/cos452-ethanphillips/capstone/capstone.html)
 
-[Video walkthrough](URL)
+[Video walkthrough](https://youtu.be/V1W-cN3F1hE?si=jb01IHvKIuWCEu0t)
 
 ## Proposal
 This project is a simple octahedron designed to appear as a semi-opaque "crystal" that the user can further manipulate by color, shininess, opacity, and other settings. The primary technique I used from the course is uniforms to allow the user to change the object's appearance in real time. The lighting is Blinn-Phong specular shading to allow a shiny reflection. To implment lighting, face normals are calculated for each triangle. The transparency effect is achieveed using alpha blending, and triabgles are rendered back-to-front using back-face culling to control draw order. Finally, some basic CSS from outside the course was used to make the control panel.
