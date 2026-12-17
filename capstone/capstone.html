@@ -34,13 +34,13 @@
 </head>
 <body>
   <div class="box">
-    <label> Auto-spin <input type="checkbox" id="auto" checked></label>
-    <label> Red <input type="range" id = "red" min="0.0" max="1.0" step="0.01" value ="0.27"></label>
-    <label> Green <input type="range" id = "green" min="0.0" max="1.0" step="0.01" value ="0.86"></label>
-    <label> Blue <input type="range" id = "blue" min="0.0" max="1.0" step="0.01" value ="1.0"></label>
-    <label> Opacity <input type="range" id = "alpha" min="0.1" max="1.0" step="0.01" value ="0.4"></label>
-    <label> Shininess <input type="range" id = "shininess" min="20.0" max="500.0" step="1.0" value ="120.0"></label>
-    <label> Ambient <input type="range" id = "ambient" min="0.0" max="1.0" step="0.01" value ="0.3"></label>
+    <label> Auto-spin <input type="checkbox" id="auto"></label>
+    <label> Red <input type="range" id = "red" min="0.0" max="1.0" step="0.01"></label>
+    <label> Green <input type="range" id = "green" min="0.0" max="1.0" step="0.01"></label>
+    <label> Blue <input type="range" id = "blue" min="0.0" max="1.0" step="0.01"></label>
+    <label> Opacity <input type="range" id = "alpha" min="0.1" max="1.0" step="0.01"></label>
+    <label> Shininess <input type="range" id = "shininess" min="20.0" max="500.0" step="1.0"></label>
+    <label> Ambient light <input type="range" id = "ambient" min="0.0" max="1.0" step="0.01"></label>
   </div>
   <canvas id="gl-canvas"></canvas>
   <script>
@@ -126,7 +126,6 @@
     }
 
     function makeCrystal() {
-
       const p = [
         [-0.5, 0.0, -0.5],  // 0
         [0.5,  0.0, -0.5],  // 1
@@ -135,75 +134,57 @@
         [0.0,  1.0,  0.0],  // 4 (top tip)
         [0.0, -1.0,  0.0],  // 5 (bottom tip)
       ];
-      
       const faces = [
-
         // top faces
         { idx: [0, 4, 1] },
         { idx: [1, 4, 2] },
         { idx: [2, 4, 3] },
         { idx: [3, 4, 0] },
-
         // bottom faces
         { idx: [1, 5, 0] },
         { idx: [2, 5, 1] },
         { idx: [3, 5, 2] },
         { idx: [0, 5, 3] },
-
       ];
-
       const out = [];
       for (const f of faces) {
         const normal = calculateNormal(p,f);
         const [a, b, c, d] = f.idx;
-        if (f.idx.length == 4) {
-          for (const i of [a, b, c, a, c, d]) out.push(...p[i], ...normal);
-        }
-        else {
           for (const i of [a, b, c]) out.push(...p[i], ...normal);
-        }
       }
       return new Float32Array(out);
     }
 
     // source: https://wikis.khronos.org/opengl/Calculating_a_Surface_Normal
     function calculateNormal(p, face) {
-
-      // face vertices
       const [a, b, c] = face.idx;
-
       // get U
       const U = [
         p[b][0] - p[a][0],
         p[b][1] - p[a][1],
         p[b][2] - p[a][2]
       ];
-
       // get V
       const V = [
         p[c][0] - p[a][0],
         p[c][1] - p[a][1],
         p[c][2] - p[a][2]
       ];
-
       const normal = [
         U[1] * V[2] - U[2] * V[1], 
         U[2] * V[0] - U[0] * V[2], 
         U[0] * V[1] - U[1] * V[0], 
       ];
-
       return normal;
-
     }
 
     const program = createProgram(gl, vertexSource, fragmentSource);
-
     const data = makeCrystal();
     const buffer = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-    const F = Float32Array.BYTES_PER_ELEMENT, stride = 6 * F;
 
+    const F = Float32Array.BYTES_PER_ELEMENT, stride = 6 * F;
     const aPosition = gl.getAttribLocation(program, "a_position");
     gl.enableVertexAttribArray(aPosition);
     gl.vertexAttribPointer(aPosition, 3, gl.FLOAT, false, stride, 0);
@@ -221,7 +202,12 @@
     const uAmbient = gl.getUniformLocation(program, "u_ambient");
     const uColor = gl.getUniformLocation(program, "u_color");
 
-    const viewDist = 3;
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.CULL_FACE);
+
+    // Slider control references
     const autoBox = document.getElementById("auto");
     const redSlider = document.getElementById("red");
     const greenSlider = document.getElementById("green");
@@ -230,7 +216,24 @@
     const shinySlider = document.getElementById("shininess");
     const ambientSlider = document.getElementById("ambient");
 
-    // default values for sliders
+    // Mouse controls
+    let angleX = 0.4, angleY = 0.6;
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener("pointerdown", (e) => {
+        dragging = true; lastX = e.clientX; lastY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          angleY += (e.clientX - lastX) * 0.01;
+          angleX += (e.clientY - lastY) * 0.01;
+          lastX = e.clientX; lastY = e.clientY;
+        });
+    canvas.addEventListener("pointerup", () => { 
+        dragging = false; 
+    });
+
+    // Default values for sliders
     autoBox.checked = true;
     redSlider.value = 0.27;
     greenSlider.value = 0.86; 
@@ -238,31 +241,10 @@
     alphaSlider.value = 0.4; 
     shinySlider.value = 120.0; 
     ambientSlider.value = 0.3; 
+  
+    // Camera settings
+    const viewDist = 3;
 
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.enable(gl.CULL_FACE);
-
-    let angleX = 0.4, angleY = 0.6;
-    let dragging = false, lastX = 0, lastY = 0;
-
-    canvas.addEventListener("pointerdown", (e) => {
-        dragging = true; lastX = e.clientX; lastY = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
-    });
-
-    canvas.addEventListener("pointermove", (e) => {
-          if (!dragging) return;
-          angleY += (e.clientX - lastX) * 0.01;
-          angleX += (e.clientY - lastY) * 0.01;
-          lastX = e.clientX; lastY = e.clientY;
-        });
-    
-    canvas.addEventListener("pointerup", () => { 
-        dragging = false; 
-    });
-    
     let last = 0;
     function frame(t) {
       const dpr = window.devicePixelRatio || 1;
@@ -288,7 +270,6 @@
       gl.useProgram(program);
       gl.uniformMatrix4fv(uMVP, false, mvp);
       gl.uniformMatrix4fv(uModel, false, model);
-
       gl.uniform3f(uLightPos, 1.5, 1.5, 3.0);
       gl.uniform3f(uViewPos, 0, 0, viewDist);
       gl.uniform1f(uShininess, shinySlider.value);
